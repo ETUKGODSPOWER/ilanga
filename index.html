@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Do You Know Me, Ilanga</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=DM+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one screen at a time in a centered column, white ground, purple structure, burgundy for the moments that matter. */
+:root {
+  --white: #ffffff;
+  --purple: #5b2a86;
+  --lavender: #f1e9f8;
+  --burgundy: #7a1233;
+  --blush: #fbeaf0;
+  --ink: #2a1236;
+  --muted: #7d6b8c;
+  --display: "Cormorant Garamond", Georgia, serif;
+  --body: "DM Sans", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-block: 20px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 460px; margin: 0 auto; min-height: calc(100vh - 40px); display: flex; flex-direction: column; }
+.screen { display: none; flex: 1; flex-direction: column; justify-content: center; gap: 22px; padding-block: 16px; }
+.screen.on { display: flex; animation: rise .5s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .screen.on, .reveal.on { animation: none; } .card-inner { transition: none !important; } }
+
+h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: balance; color: var(--purple); line-height: 1.08; }
+h1 { font-size: clamp(2.6rem, 11vw, 3.4rem); }
+h2 { font-size: clamp(1.9rem, 8vw, 2.4rem); }
+h1 em, h2 em { color: var(--burgundy); font-style: italic; }
+p { margin: 0; }
+.lead { font-size: 1.05rem; color: var(--muted); max-width: 36ch; }
+.tag { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--burgundy); font-weight: 600; }
+
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--burgundy); outline-offset: 3px; }
+.btn { background: var(--purple); color: var(--white); border: 0; border-radius: 999px; padding: 14px 28px; font-weight: 600; align-self: flex-start; }
+.btn:hover { background: var(--burgundy); }
+.btn:disabled { opacity: .35; cursor: default; background: var(--purple); }
+.btn.ghost { background: var(--white); color: var(--purple); border: 2px solid var(--purple); }
+.btn.ghost:hover { color: var(--burgundy); border-color: var(--burgundy); }
+
+.mute { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); right: max(16px, env(safe-area-inset-right, 0px)); z-index: 20; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--purple); background: var(--white); color: var(--purple); font-size: 1.1rem; }
+.mute:hover { border-color: var(--burgundy); color: var(--burgundy); }
+
+/* flashcards */
+.progress { display: flex; gap: 6px; }
+.progress i { flex: 1; height: 4px; border-radius: 4px; background: var(--lavender); }
+.progress i.done { background: var(--purple); }
+.card { perspective: 1200px; width: 100%; background: none; border: 0; padding: 0; text-align: left; color: inherit; }
+.card-inner { display: grid; transform-style: preserve-3d; transition: transform .6s ease; }
+.card.flipped .card-inner { transform: rotateY(180deg); }
+.face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; padding: 28px 24px; min-height: 320px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.front { background: var(--purple); color: var(--white); }
+.front .count { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+.front .big { font-family: var(--display); font-size: 2.2rem; line-height: 1.1; font-weight: 600; }
+.front .hint { font-size: .85rem; opacity: .8; }
+.back { background: var(--lavender); color: var(--ink); transform: rotateY(180deg); border: 2px solid var(--purple); }
+.back .msg { font-family: var(--display); font-size: 1.55rem; line-height: 1.25; font-weight: 600; color: var(--burgundy); }
+.back .msg.long { font-size: 1.2rem; line-height: 1.35; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.small { font-size: .85rem; color: var(--muted); }
+
+/* quiz */
+.opts { display: grid; gap: 10px; }
+.opt { text-align: left; background: var(--white); border: 2px solid var(--lavender); color: var(--ink); border-radius: 14px; padding: 14px 16px; font-weight: 500; }
+.opt:hover:not(:disabled) { border-color: var(--purple); }
+.opt:disabled { cursor: default; }
+.opt.right { border-color: var(--purple); background: var(--lavender); }
+.opt.wrong { border-color: var(--burgundy); background: var(--blush); }
+.open { display: grid; gap: 12px; }
+.open textarea { width: 100%; font: inherit; color: var(--ink); background: var(--white); border: 2px solid var(--lavender); border-radius: 14px; padding: 14px 16px; resize: vertical; }
+.open textarea:focus { outline: none; border-color: var(--purple); }
+.reveal { display: none; background: var(--lavender); border-radius: 16px; padding: 18px; gap: 12px; flex-direction: column; }
+.reveal.on { display: flex; animation: rise .4s ease both; }
+.reveal .truth { font-family: var(--display); font-size: 1.5rem; font-weight: 600; color: var(--burgundy); line-height: 1.2; }
+.verdict { font-weight: 600; font-size: 1.05rem; }
+.verdict.good { color: var(--purple); }
+.verdict.bad { color: var(--burgundy); }
+
+/* result */
+.score { font-family: var(--display); font-size: 5rem; line-height: 1; color: var(--burgundy); font-weight: 600; }
+.status { font-size: .9rem; color: var(--muted); }
+
+/* memories */
+.stage { position: relative; aspect-ratio: 4 / 5; width: 100%; border-radius: 18px; overflow: hidden; background: var(--lavender); }
+.slide { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+.slide.on { opacity: 1; pointer-events: auto; }
+.slide img, .slide video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+.slide img { background: var(--lavender); }
+.cap { text-align: center; font-family: var(--display); font-style: italic; font-size: 1.4rem; color: var(--burgundy); min-height: 2.2em; }
+.controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.round { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--purple); background: var(--white); color: var(--purple); font-size: 1.1rem; }
+.round:hover { border-color: var(--burgundy); color: var(--burgundy); }
+.dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--lavender); }
+.dots i.on { background: var(--burgundy); }
+
+.sign { font-family: var(--display); font-style: italic; font-size: 1.7rem; color: var(--purple); }
+.note { border-left: 4px solid var(--burgundy); padding: 4px 0 4px 16px; font-family: var(--display); font-size: 1.5rem; line-height: 1.3; color: var(--ink); }
+</style>
+</head>
+<body>
+<audio id="bgm" loop preload="auto"></audio>
+<button class="mute" id="mute" aria-label="Turn music off" hidden>&#9835;</button>
+
+<div class="wrap">
+
+  <section class="screen on" id="s-intro">
+    <span class="tag">For Ilanga</span>
+    <h1>Before the game, I have things to <em>say.</em></h1>
+    <p class="lead">Ten things I've always wanted to tell you. Then a quiz to see how well you know me. Then a few of our memories. Heads up: I get to see your answers 😂</p>
+    <button class="btn" id="start">Start</button>
+  </section>
+
+  <section class="screen" id="s-cards">
+    <div class="progress" id="cprogress"></div>
+    <button class="card" id="card" aria-label="Flip the card to read it">
+      <div class="card-inner">
+        <div class="face front">
+          <span class="count" id="ccount"></span>
+          <span class="big">I've always wanted to tell you...</span>
+          <span class="hint">Tap the card</span>
+        </div>
+        <div class="face back">
+          <p class="msg" id="cmsg"></p>
+        </div>
+      </div>
+    </button>
+    <div class="row">
+      <span class="small" id="chint">Tap to read it</span>
+      <button class="btn" id="cnext" disabled>Next</button>
+    </div>
+  </section>
+
+  <section class="screen" id="s-bridge">
+    <span class="tag">Now the real test</span>
+    <h2>Let's see if you <em>know me.</em></h2>
+    <p class="lead">Ten questions about me and about us. Get one wrong and I'll let you know 😂</p>
+    <button class="btn" id="startQuiz">Start the quiz</button>
+  </section>
+
+  <section class="screen" id="s-quiz">
+    <div class="progress" id="progress"></div>
+    <span class="tag" id="qcount"></span>
+    <h2 id="qtext"></h2>
+    <div class="opts" id="opts"></div>
+    <div class="open" id="openBox" hidden>
+      <textarea id="openInput" rows="4" maxlength="600" aria-label="Your answer"></textarea>
+      <button class="btn" id="openSubmit">Submit</button>
+    </div>
+    <div class="reveal" id="reveal">
+      <p class="verdict" id="reveal-lead"></p>
+      <p class="truth" id="reveal-truth"></p>
+      <button class="btn" id="next">Next</button>
+    </div>
+  </section>
+
+  <section class="screen" id="s-result">
+    <span class="tag">Your score</span>
+    <p class="score" id="score"></p>
+    <h2 id="verdictTitle"></h2>
+    <p class="status" id="status"></p>
+    <button class="btn ghost" id="retry" hidden>Send my answers again</button>
+    <button class="btn" id="toMemories">See our memories</button>
+  </section>
+
+  <section class="screen" id="s-memories">
+    <span class="tag">Our memories</span>
+    <div class="stage" id="stage"></div>
+    <p class="cap" id="cap"></p>
+    <div class="controls">
+      <button class="round" id="prev" aria-label="Previous memory">&larr;</button>
+      <div class="dots" id="dots"></div>
+      <button class="round" id="fwd" aria-label="Next memory">&rarr;</button>
+    </div>
+    <button class="btn" id="toEnd">One last thing</button>
+  </section>
+
+  <section class="screen" id="s-end">
+    <span class="tag">That's all, for now</span>
+    <p class="note">Ilanga, I could have said so much more. Every card, every question, every memory is just a small piece of how much I love you.</p>
+    <p class="sign">I love you, Ilanga.<br>Your Ciello</p>
+    <button class="btn ghost" id="again">Start over</button>
+  </section>
+
+</div>
+
+<script src="config.js"></script>
+<script>
+/* ---------- Settings ---------- */
+/* The Web3Forms access key lives in config.js, next to this file. */
+const SONG = "song.mp4";
+
+/* ---------- Flashcards ---------- */
+const CARDS = [
+  "No matter how homeless you think you look, you'll always look beautiful in my eyes ❤️",
+  "No matter how much you talk, I'll always love listening ❤️",
+  "No matter how undeserving of love you think you are, I'll always give you my love, overflowing like the rivers and oceans ❤️",
+  "I'm always going to be jealous when some random guy hits on you, even though I know he won't get anywhere 😂",
+  "No matter how deep in trouble you are, I'll sacrifice all I have to get you out of it.",
+  "No matter the obstacle, nothing will ever make me leave you.",
+  "I will forever love the way you affect me from a thousand miles apart. I still blush like you're right next to me.",
+  "When you feel alone, I'm always here to keep you company.",
+  "There's nothing about you or your body that would ever make me feel weird. As much as I adore your brains, your caring heart and your loving character, I'm in love with your body too. I love every inch of it.",
+  "With the way I love you, I've never thought of you as just a girlfriend, but my woman, my wife and my other half. Nothing in this wide world can change that."
+];
+
+/* ---------- Quiz ---------- */
+/* Questions 8, 9 and 10 are open: she types her own answer, it is emailed to Ciello and not scored. */
+const QUESTIONS = [
+  { q: "When we first met, what color shirt was I wearing?", opts: ["Red", "Brown", "Orange", "Yellow"], correct: 2,
+    truth: "Orange. That's what I had on the day I first saw you ❤️",
+    wrong: "Ehn?! You don't remember what I wore the day we met? And you're my wife 😭😂" },
+  { q: "When did I realize I loved you?", opts: ["The first time we hugged", "When you laughed at my joke", "After some random guy complimented you", "When you cooked for me"], correct: 2,
+    truth: "After one random idiot complimented you. That's when I knew ❤️",
+    wrong: "Wrong 😭 It took a random idiot complimenting you for me to realize. Jealousy did the work 😂" },
+  { q: "What was the first occasion I sent you a gift?", opts: ["Your birthday", "Valentine's Day", "Christmas", "Our anniversary"], correct: 1,
+    truth: "Valentine's Day ❤️",
+    wrong: "Wrong 😭 It was Valentine's Day. Shame on you 😂" },
+  { q: "What's the first thing I asked for, the few times we met?", opts: ["A kiss", "To hold your hand", "A hug", "A selfie"], correct: 2,
+    truth: "A hug. That's all I wanted ❤️",
+    wrong: "Wrong 😂 I asked for a hug, simple as that, and you've forgotten 😭" },
+  { q: "Which country did I say I'd like us to go to together?", opts: ["Japan", "England", "South Africa", "South Korea"], correct: 2,
+    truth: "South Africa. Start packing ❤️",
+    wrong: "Wrong 😭 South Africa! You weren't listening, were you? 😂" },
+  { q: "If I was as short as Ayo, would you still have fallen for me? 😂", opts: ["Yes, easily", "No way", "Maybe, if you had money", "I'd have needed a ladder"], correct: 0,
+    truth: "I knew you'd say yes ❤️",
+    wrong: "Wrong 😭😂 So it's my height you love? Serious matter.",
+    reacts: ["Yes, and so fast! You didn't even think about it 😂 I'll take it ❤️", "No way?! So it's my height you love? 😭😂", "Money?! So I was an investment 😭😂", "A ladder 😂😭 You're wicked, but I love you ❤️"] },
+  { q: "On clearance day, what's the one thing I said I regret not doing to you?", opts: ["Hugging you longer (but you ran away 😭)", "Kissing you one more time", "Touching your boobs", "Knacking you 😂"], correct: 2,
+    truth: "Touching your boobs. I still regret it 😂",
+    wrong: "Wrong 😭😂 You know exactly what I regret. Don't play with me." },
+  { q: "What's the best gift I ever gave you, the one you love the most?", open: true, placeholder: "Type your answer here...",
+    react: "Noted. I'll know what to get next time 😂❤️" },
+  { q: "If we could relive one moment, which exact moment would it be?", open: true, placeholder: "Tell me the exact moment...",
+    react: "Mmm. I'm keeping that answer close ❤️" },
+  { q: "Who's more obsessed?", open: true, placeholder: "Be honest...",
+    react: "Interesting answer 😂 We'll talk about it ❤️" }
+];
+const GOOD = ["Correct! You know me too well ❤️", "Yesss! That's my girl ❤️", "Correct! Look at you, knowing your man 😂", "Right answer! Sharp, as always ❤️", "Correct! You really do know me ❤️", "Yes! Come here and take your kiss ❤️", "Correct! You passed, my love ❤️", "Correct! I'm impressed ❤️", "Yes! You remember everything ❤️", "Correct! I knew you knew ❤️"];
+
+/* ---------- Memories ---------- */
+const MEMORIES = [
+  { type: "img", src: "i2.jpg", alt: "Ilanga and Ciello in a heart", cap: "Two halves of one heart" },
+  { type: "video", src: "m1.mp4", poster: "poster.jpg", cap: "Your hand in mine" },
+  { type: "img", src: "i1.jpg", alt: "Day 271 of 2026", cap: "Day 271, still thinking of you" }
+];
+
+const $ = id => document.getElementById(id);
+const show = id => {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+  window.scrollTo(0, 0);
+};
+
+/* ---------- Music ---------- */
+const bgm = $("bgm");
+const BG_VOL = 0.35;
+let wantMusic = false, musicMuted = false;
+const blobUrl = u => fetch(u).then(r => r.blob()).then(b => URL.createObjectURL(b));
+bgm.volume = BG_VOL;
+bgm.addEventListener("error", () => {
+  if (bgm.dataset.fb) return;
+  bgm.dataset.fb = "1";
+  blobUrl(SONG).then(u => { bgm.src = u; tryPlay(); }).catch(() => {});
+});
+bgm.src = SONG;
+function tryPlay() {
+  if (!wantMusic || !bgm.src) return;
+  bgm.play().then(() => { $("mute").hidden = false; }).catch(() => {});
+}
+function startMusic() { wantMusic = true; tryPlay(); }
+document.addEventListener("pointerdown", () => { if (wantMusic && bgm.paused && !videoPlaying) tryPlay(); });
+$("mute").onclick = () => {
+  musicMuted = !musicMuted;
+  bgm.muted = musicMuted;
+  $("mute").innerHTML = musicMuted ? "&#10005;" : "&#9835;";
+  $("mute").setAttribute("aria-label", musicMuted ? "Turn music on" : "Turn music off");
+};
+let videoPlaying = false;
+
+/* ---------- Flow ---------- */
+let ci = 0;
+function renderCard() {
+  $("cprogress").innerHTML = CARDS.map((_, i) => `<i class="${i <= ci ? "done" : ""}"></i>`).join("");
+  $("ccount").textContent = `Card ${ci + 1} of ${CARDS.length}`;
+  const m = $("cmsg");
+  m.textContent = CARDS[ci];
+  m.classList.toggle("long", CARDS[ci].length > 130);
+  $("card").classList.remove("flipped");
+  $("cnext").disabled = true;
+  $("cnext").textContent = ci === CARDS.length - 1 ? "Continue" : "Next";
+  $("chint").textContent = "Tap to read it";
+}
+$("start").onclick = () => { ci = 0; renderCard(); show("s-cards"); startMusic(); };
+$("card").onclick = () => {
+  const c = $("card");
+  c.classList.toggle("flipped");
+  if (c.classList.contains("flipped")) { $("cnext").disabled = false; $("chint").textContent = "Tap again to flip back"; }
+  else $("chint").textContent = "Tap to read it";
+};
+$("cnext").onclick = () => {
+  if (ci < CARDS.length - 1) { ci++; renderCard(); }
+  else show("s-bridge");
+};
+
+let qi = 0, answers = [];
+function renderQ() {
+  const item = QUESTIONS[qi];
+  $("progress").innerHTML = QUESTIONS.map((_, i) => `<i class="${i <= qi ? "done" : ""}"></i>`).join("");
+  $("qcount").textContent = `Question ${qi + 1} of ${QUESTIONS.length}`;
+  $("qtext").textContent = item.q;
+  $("opts").innerHTML = "";
+  $("openBox").hidden = !item.open;
+  $("opts").hidden = !!item.open;
+  if (item.open) {
+    const t = $("openInput");
+    t.value = ""; t.disabled = false; t.placeholder = item.placeholder || "";
+    $("openSubmit").hidden = false;
+  }
+  (item.opts || []).forEach((o, idx) => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = o;
+    b.onclick = () => pick(b, idx);
+    $("opts").appendChild(b);
+  });
+  $("reveal").classList.remove("on");
+}
+function pick(btn, idx) {
+  const item = QUESTIONS[qi];
+  const right = idx === item.correct;
+  answers[qi] = { q: item.q, picked: item.opts[idx], correctText: item.opts[item.correct], right };
+  document.querySelectorAll(".opt").forEach((b, i) => {
+    b.disabled = true;
+    if (i === item.correct) b.classList.add("right");
+  });
+  btn.classList.add(right ? "right" : "wrong");
+  const lead = $("reveal-lead");
+  lead.textContent = item.reacts ? item.reacts[idx] : (right ? GOOD[qi % GOOD.length] : item.wrong);
+  lead.className = "verdict " + (right ? "good" : "bad");
+  $("reveal-truth").textContent = item.truth;
+  $("next").textContent = qi === QUESTIONS.length - 1 ? "See my score" : "Next";
+  $("reveal").classList.add("on");
+  $("reveal").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+$("openSubmit").onclick = () => {
+  const t = $("openInput"), text = t.value.trim();
+  if (!text) { t.focus(); return; }
+  const item = QUESTIONS[qi];
+  answers[qi] = { q: item.q, open: true, text };
+  t.disabled = true;
+  $("openSubmit").hidden = true;
+  const lead = $("reveal-lead");
+  lead.textContent = "Saved ❤️";
+  lead.className = "verdict good";
+  $("reveal-truth").textContent = item.react;
+  $("next").textContent = qi === QUESTIONS.length - 1 ? "See my score" : "Next";
+  $("reveal").classList.add("on");
+  $("reveal").scrollIntoView({ behavior: "smooth", block: "nearest" });
+};
+$("startQuiz").onclick = () => { qi = 0; answers = []; renderQ(); show("s-quiz"); };
+$("next").onclick = () => {
+  if (qi < QUESTIONS.length - 1) { qi++; renderQ(); window.scrollTo(0, 0); }
+  else finishQuiz();
+};
+
+/* ---------- Result and email ---------- */
+function verdictFor(n, total) {
+  if (n === total) return "Perfect. You really are my wife ❤️";
+  if (n >= total - 2) return "So close. You know your man 😂";
+  if (n >= total / 2) return "Not bad, but we need to talk 😭";
+  return "Wow. Who even are you? We start over tonight 😭😂";
+}
+let sent = false;
+function finishQuiz() {
+  const closed = answers.filter(a => !a.open);
+  const score = closed.filter(a => a.right).length, total = closed.length;
+  $("score").textContent = `${score}/${total}`;
+  $("verdictTitle").textContent = verdictFor(score, total);
+  show("s-result");
+  sendAnswers(score, total);
+}
+function sendAnswers(score, total) {
+  const st = $("status"), retry = $("retry");
+  retry.hidden = true;
+  if (typeof ACCESS_KEY === "undefined" || ACCESS_KEY.startsWith("PASTE")) { st.textContent = ""; return; }
+  st.textContent = "Sending your answers to Ciello...";
+  const lines = answers.map((a, i) => a.open
+    ? `${i + 1}. ${a.q}\n   Ilanga wrote: ${a.text}`
+    : `${i + 1}. ${a.q}\n   Ilanga picked: ${a.picked}  ${a.right ? "(correct)" : "(wrong, answer: " + a.correctText + ")"}`);
+  const message = `Ilanga finished the quiz. Score: ${score}/${total} (questions 8 to 10 are her own words, not scored)\n\n` + lines.join("\n\n");
+  fetch("https://api.web3forms.com/submit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ access_key: ACCESS_KEY, subject: `Ilanga's quiz: ${score}/${total}`, from_name: "Ilanga's quiz", message })
+  }).then(r => r.json()).then(j => {
+    if (!j.success) throw new Error("fail");
+    st.textContent = "Your answers are on their way to Ciello ❤️";
+  }).catch(() => {
+    st.textContent = "Couldn't send your answers. Check your internet and try again.";
+    retry.hidden = false;
+    retry.onclick = () => sendAnswers(score, total);
+  });
+}
+$("toMemories").onclick = () => { buildMemories(); goMem(0); show("s-memories"); };
+
+/* ---------- Memories ---------- */
+let mi = 0;
+function buildMemories() {
+  const stage = $("stage");
+  stage.innerHTML = "";
+  $("dots").innerHTML = "";
+  MEMORIES.forEach(m => {
+    const d = document.createElement("div");
+    d.className = "slide";
+    if (m.type === "img") {
+      const im = document.createElement("img");
+      im.src = m.src; im.alt = m.alt || "";
+      d.appendChild(im);
+    } else {
+      const v = document.createElement("video");
+      v.src = m.src; v.poster = m.poster; v.controls = true; v.playsInline = true; v.preload = "none";
+      v.setAttribute("playsinline", "");
+      v.onplay = () => { videoPlaying = true; bgm.pause(); };
+      v.onpause = v.onended = () => { videoPlaying = false; tryPlay(); };
+      d.appendChild(v);
+    }
+    stage.appendChild(d);
+    $("dots").appendChild(document.createElement("i"));
+  });
+}
+function goMem(n) {
+  mi = (n + MEMORIES.length) % MEMORIES.length;
+  [...$("stage").children].forEach((s, i) => {
+    s.classList.toggle("on", i === mi);
+    const v = s.querySelector("video");
+    if (v && i !== mi) v.pause();
+  });
+  [...$("dots").children].forEach((d, i) => d.classList.toggle("on", i === mi));
+  $("cap").textContent = MEMORIES[mi].cap;
+}
+$("prev").onclick = () => goMem(mi - 1);
+$("fwd").onclick = () => goMem(mi + 1);
+$("toEnd").onclick = () => { [...$("stage").querySelectorAll("video")].forEach(v => v.pause()); show("s-end"); };
+$("again").onclick = () => show("s-intro");
+</script>
+</body>
+</html>
